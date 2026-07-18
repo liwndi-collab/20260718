@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!-- saved from url=(0064)file:///C:/Users/Benson/Downloads/gemini-code-1784344747131.html -->
+<html lang="zh-TW"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行李打包清單 ｜ Tabitaku</title>
+    <style>
+        /* --- 變數設定：日系木質調配色 --- */
+        :root {
+            --bg-color: #F9F6F0;       /* 柔軟的米白/和紙色 */
+            --panel-bg: #FFFFFF;       /* 純白面板 */
+            --text-main: #4A3E3D;      /* 深木炭色（比純黑更溫柔） */
+            --text-muted: #8C7E7A;     /* 淺褐灰色 */
+            --accent-wood: #D0B49F;    /* 淺木頭色 */
+            --accent-darkwood: #A47E6C;/* 深木頭色/進度條 */
+            --border-color: #E8E2D9;   /* 淡淡的劃分線 */
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+            color: var(--text-main);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* --- 頁首與進度條 --- */
+        header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            position: relative;
+            display: inline-block;
+        }
+
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 2px;
+            background-color: var(--accent-darkwood);
+        }
+
+        .progress-container {
+            background-color: var(--border-color);
+            border-radius: 20px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            background-color: var(--accent-darkwood);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .progress-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: right;
+        }
+
+        /* --- 表單輸入 --- */
+        .add-category-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background-color: var(--panel-bg);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-wood);
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: var(--accent-wood);
+            border: none;
+            border-radius: var(--radius);
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--accent-darkwood);
+        }
+
+        /* --- 分類區塊 --- */
+        .category-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(164, 126, 108, 0.04);
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .btn-delete {
+            background: none;
+            color: var(--text-muted);
+            padding: 0;
+            font-size: 0.8rem;
+        }
+        .btn-delete:hover {
+            background: none;
+            color: #C87A7A;
+        }
+
+        /* --- 行李項目列表 --- */
+        .item-list {
+            list-style: none;
+        }
+
+        .item-node {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .item-node input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--accent-wood);
+            border-radius: 4px;
+            margin-right: 12px;
+            cursor: pointer;
+            position: relative;
+            background-color: white;
+        }
+
+        .item-node input[type="checkbox"]:checked {
+            background-color: var(--accent-wood);
+        }
+
+        .item-node input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-size: 12px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .item-node input[type="checkbox"]:checked + span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .add-item-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .add-item-form input {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
+        .add-item-form button {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>旅の準備</h1>
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+        </div>
+        <div class="progress-text" id="progressText">準備進度 0% (0/4)</div>
+    </header>
+
+    <!-- 新增分類的輸入框 -->
+    <div class="add-category-form">
+        <input type="text" id="categoryInput" placeholder="輸入新分類，例如：衣服、證件...">
+        <button onclick="addCategory()">新增分類</button>
+    </div>
+
+    <!-- 分類列表容器 -->
+    <div id="categoriesContainer"><div class="category-card">
+                <div class="category-header">
+                    <span class="category-title">重要證件</span>
+                    <button class="btn-delete" onclick="deleteCategory(1)">刪除分類</button>
+                </div>
+                <ul class="item-list">
+                    
+                    <li class="item-node">
+                        <input type="checkbox" onchange="toggleItem(1, 0)">
+                        <span>護照</span>
+                    </li>
+                
+                    <li class="item-node">
+                        <input type="checkbox" onchange="toggleItem(1, 1)">
+                        <span>日幣現金</span>
+                    </li>
+                
+                </ul>
+                <div class="add-item-form">
+                    <input type="text" id="input-1" placeholder="新增物品...">
+                    <button onclick="addItem(1)">加入</button>
+                </div>
+            </div><div class="category-card">
+                <div class="category-header">
+                    <span class="category-title">衣物防寒</span>
+                    <button class="btn-delete" onclick="deleteCategory(2)">刪除分類</button>
+                </div>
+                <ul class="item-list">
+                    
+                    <li class="item-node">
+                        <input type="checkbox" onchange="toggleItem(2, 0)">
+                        <span>外套</span>
+                    </li>
+                
+                    <li class="item-node">
+                        <input type="checkbox" onchange="toggleItem(2, 1)">
+                        <span>換洗衣物</span>
+                    </li>
+                
+                </ul>
+                <div class="add-item-form">
+                    <input type="text" id="input-2" placeholder="新增物品...">
+                    <button onclick="addItem(2)">加入</button>
+                </div>
+            </div></div>
+</div>
+
+<script>
+    // 初始內建資料示範
+    let listData = [
+        {
+            id: 1,
+            title: "重要證件",
+            items: [
+                { name: "護照", checked: false },
+                { name: "日幣現金", checked: false }
+            ]
+        },
+        {
+            id: 2,
+            title: "衣物防寒",
+            items: [
+                { name: "外套", checked: false },
+                { name: "換洗衣物", checked: false }
+            ]
+        }
+    ];
+
+    // 渲染整個畫面
+    function render() {
+        const container = document.getElementById('categoriesContainer');
+        container.innerHTML = '';
+
+        listData.forEach(category => {
+            const card = document.createElement('div');
+            card.className = 'category-card';
+
+            // 分類標題區
+            let itemsHtml = '';
+            category.items.forEach((item, index) => {
+                itemsHtml += `
+                    <li class="item-node">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleItem(${category.id}, ${index})">
+                        <span>${item.name}</span>
+                    </li>
+                `;
+            });
+
+            card.innerHTML = `
+                <div class="category-header">
+                    <span class="category-title">${category.title}</span>
+                    <button class="btn-delete" onclick="deleteCategory(${category.id})">刪除分類</button>
+                </div>
+                <ul class="item-list">
+                    ${itemsHtml}
+                </ul>
+                <div class="add-item-form">
+                    <input type="text" id="input-${category.id}" placeholder="新增物品...">
+                    <button onclick="addItem(${category.id})">加入</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        updateProgressBar();
+    }
+
+    // 新增分類
+    function addCategory() {
+        const input = document.getElementById('categoryInput');
+        const title = input.value.trim();
+        if (!title) return;
+
+        listData.push({
+            id: Date.now(), // 用時間戳當唯一ID
+            title: title,
+            items: []
+        });
+
+        input.value = '';
+        render();
+    }
+
+    // 刪除分類
+    function deleteCategory(categoryId) {
+        listData = listData.filter(c => c.id !== categoryId);
+        render();
+    }
+
+    // 新增行李項目
+    function addItem(categoryId) {
+        const input = document.getElementById(`input-${categoryId}`);
+        const itemName = input.value.trim();
+        if (!itemName) return;
+
+        const category = listData.find(c => c.id === categoryId);
+        if (category) {
+            category.items.push({ name: itemName, checked: false });
+        }
+
+        input.value = '';
+        render();
+    }
+
+    // 切換打勾狀態
+    function toggleItem(categoryId, itemIndex) {
+        const category = listData.find(c => c.id === categoryId);
+        if (category && category.items[itemIndex]) {
+            category.items[itemIndex].checked = !category.items[itemIndex].checked;
+        }
+        updateProgressBar();
+    }
+
+    // 更新進度條
+    function updateProgressBar() {
+        let totalItems = 0;
+        let checkedItems = 0;
+
+        listData.forEach(category => {
+            category.items.forEach(item => {
+                totalItems++;
+                if (item.checked) checkedItems++;
+            });
+        });
+
+        const percentage = totalItems === 0 ? 0 : Math.round((checkedItems / totalItems) * 100);
+        
+        document.getElementById('progressBar').style.width = `${percentage}%`;
+        document.getElementById('progressText').innerText = `準備進度 ${percentage}% (${checkedItems}/${totalItems})`;
+    }
+
+    // 初始開門紅
+    render();
+</script>
+
+
+</body></html>
